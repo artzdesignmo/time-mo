@@ -92,7 +92,7 @@
     <p class="lede" data-i="setup_l">Sand falls. Time passes. The glass fills when time is up.</p>
     <div class="sect"><h3 data-i="form">Grain form</h3><div class="opts" id="formGrid"></div></div>
     <div class="sect"><h3 data-i="time">Duration</h3><div class="opts c6" id="timeGrid"></div>
-      <div class="numrow"><input class="numin" id="customMin" type="number" min="1" max="180"></div></div>
+      <div class="numrow"><input class="numin" id="customMin" type="number" min="1" max="180"><span style="font-size:12px;opacity:.75">&gt;60 min <span style="font-size:9px;font-weight:700;letter-spacing:.08em;border:1px solid currentColor;border-radius:4px;padding:1px 4px;vertical-align:2px;opacity:.75">PRO</span></span></div></div>
     <div class="sect"><h3 data-i="container">Container</h3><div class="opts c4" id="contGrid"></div></div>
     <div class="sect" id="customSect" style="display:none">
       <h3 data-i="custom_t">Custom container</h3>
@@ -107,7 +107,7 @@
     <div class="sect"><h3 data-i="color">Color</h3><div class="opts c6" id="colorGrid"></div></div>
     <button class="btn" id="btnStart" data-i="start">Start</button>
   </main>
-  <footer>TIME CO · <span data-i="foot">an open-source full-screen sand timer</span> · <a href="https://buymeacoffee.com/whynotartmoney" target="_blank" rel="noopener">Buy Me a Coffee</a></footer>
+  <footer>TIME CO · <span data-i="foot">an open-source full-screen sand timer</span></footer>
 </div>
 <div id="stage">
   <canvas id="cv"></canvas>
@@ -118,15 +118,16 @@
     <button class="fbtn" id="bClose" aria-label="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <div class="fbtns" id="quickBtns">
-    <button class="fbtn" id="bColor" aria-label="color"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg></button>
-    <button class="fbtn" id="bShape" aria-label="shape"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4l7 12H5z"/></svg></button>
-    <button class="fbtn" id="bGyro" aria-label="motion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12a8 8 0 0 1 14-5M20 12a8 8 0 0 1-14 5"/><path d="M18 3v4h-4M6 21v-4h4"/></svg></button>
+    <button class="fbtn" id="bColor" aria-label="color" title="color (PRO)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg></button>
+    <button class="fbtn" id="bShape" aria-label="shape" title="shape (PRO)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4l7 12H5z"/></svg></button>
+    <button class="fbtn" id="bGyro" aria-label="motion" title="motion (PRO)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12a8 8 0 0 1 14-5M20 12a8 8 0 0 1-14 5"/><path d="M18 3v4h-4M6 21v-4h4"/></svg></button>
   </div>
   <div id="toast"></div>
   <div id="timesup"><div class="big" data-i="timesup">Times Up</div><button class="btn" id="bAgain" data-i="again">Again</button></div>
 </div>
 <script>
 "use strict";
+const mglIsPro=()=>!!(window.MGLPro&&MGLPro.isPro());const mglGate=()=>{if(window.MGLPro)MGLPro.open();return false;};
 /* ================= i18n ================= */
 const I18N = {
 en:{
@@ -134,7 +135,7 @@ en:{
   form:"Grain form", time:"Duration", container:"Container", csize:"Container size", color:"Color",
   start:"Start", timesup:"Times Up", again:"Again", foot:"an open-source full-screen sand timer",
   brand_sub:"SAND TIMER", custom_ph:"Custom minutes",
-  custom_t:"Custom container", addpt:"Add point", delpt:"Remove point",
+  custom_t:"Custom container · PRO", addpt:"Add point", delpt:"Remove point",
   draghint:"Drag the dots to reshape · the dashed edge is the opening",
   forms:{circle:"Circle",square:"Square",triangle:"Triangle",diamond:"Diamond",hexagon:"Hexagon"},
   conts:{full:"Full screen",cup:"Cup",bowl:"Bowl",custom:"Custom"},
@@ -148,7 +149,7 @@ zh:{
   form:"沙粒形態", time:"時長", container:"容器", csize:"容器大小", color:"顏色",
   start:"開始", timesup:"時間到", again:"再嚟", foot:"開源全螢幕落沙計時器",
   brand_sub:"落沙計時器", custom_ph:"自定分鐘",
-  custom_t:"自定容器", addpt:"加點", delpt:"減點",
+  custom_t:"自定容器 · PRO", addpt:"加點", delpt:"減點",
   draghint:"拖曳圓點改變形狀 · 虛線係開口",
   forms:{circle:"圓形",square:"正方形",triangle:"三角形",diamond:"菱形",hexagon:"六角形"},
   conts:{full:"全螢幕",cup:"杯",bowl:"碗",custom:"自定"},
@@ -219,7 +220,7 @@ function optRow(grid, items, cur, cb, inner){
     const b = document.createElement('button');
     b.className = 'opt' + (i===cur ? ' on' : '');
     b.innerHTML = inner(it, i);
-    b.onclick = ()=>{ cb(i); grid.querySelectorAll('.opt').forEach((o,j)=>o.classList.toggle('on', j===i)); };
+    b.onclick = ()=>{ if(cb(i)===false) return; grid.querySelectorAll('.opt').forEach((o,j)=>o.classList.toggle('on', j===i)); };
     grid.appendChild(b);
   });
 }
@@ -231,8 +232,9 @@ function buildSetup(){
     (m)=> '<span class="tm">'+m+'<small> '+t('min_u')+'</small></span>');
   if(!TIMES.includes(S.minutes)) tg.querySelectorAll('.opt').forEach(o=>o.classList.remove('on'));
   optRow(document.getElementById('contGrid'), CONTS, CONTS.indexOf(S.cont),
-    i=>{ S.cont=CONTS[i]; document.getElementById('customSect').style.display = S.cont==='custom' ? 'block' : 'none'; },
-    (c)=> contSVG(c) + '<em>'+t('conts')[c]+'</em>');
+    i=>{ if(CONTS[i]==='custom' && !mglIsPro()) return mglGate();
+      S.cont=CONTS[i]; document.getElementById('customSect').style.display = S.cont==='custom' ? 'block' : 'none'; },
+    (c)=> contSVG(c) + '<em>'+t('conts')[c]+(c==='custom'&&!mglIsPro()?' · PRO':'')+'</em>');
   document.getElementById('customSect').style.display = S.cont==='custom' ? 'block' : 'none';
   optRow(document.getElementById('sizeGrid'), SIZES, SIZES.indexOf(S.size), i=>S.size=SIZES[i],
     (s)=> '<span class="tm">'+t('sizes')[s]+'</span>');
@@ -241,7 +243,8 @@ function buildSetup(){
   drawEditor();
 }
 document.getElementById('customMin').oninput = (e)=>{
-  const v = Math.max(1, Math.min(180, +e.target.value || 0));
+  let v = Math.max(1, Math.min(180, +e.target.value || 0));
+  if(v>60 && !mglIsPro()){ v=60; e.target.value='60'; mglGate(); }
   if(v){ S.minutes=v; S.custom=String(v);
     document.getElementById('timeGrid').querySelectorAll('.opt').forEach(o=>o.classList.remove('on')); }
 };
@@ -755,6 +758,7 @@ function finishRun(){
 }
 let AC=null;
 function chime(){
+  if(!mglIsPro()) return;
   try{
     AC=AC||new (window.AudioContext||window.webkitAudioContext)();
     [523.25,659.25,783.99,1046.5].forEach((f,i)=>{
@@ -784,12 +788,12 @@ document.getElementById('bClose').onclick=()=>{
   document.getElementById('setup').classList.remove('hide');
 };
 document.getElementById('bAgain').onclick=()=>{ document.getElementById('timesup').classList.remove('on'); startRun(); };
-document.getElementById('bColor').onclick=()=>{
+document.getElementById('bColor').onclick=()=>{ if(!mglIsPro()) return mglGate();
   S.color=(S.color+1)%PALETTES.length;
   E.pal=PALETTES[S.color];
   toast(t('toast_color')+' · '+t('cols')[E.pal.id]);
 };
-document.getElementById('bShape').onclick=()=>{
+document.getElementById('bShape').onclick=()=>{ if(!mglIsPro()) return mglGate();
   S.form=(S.form+1)%FORMS.length;
   E.form=FORMS[S.form];
   toast(t('toast_shape')+' · '+t('forms')[E.form]);
@@ -855,12 +859,135 @@ function onShake(e){
     shakeAll();
   }
 }
-document.getElementById('bGyro').onclick=toggleGyro;
+document.getElementById('bGyro').onclick=()=>{ if(!mglIsPro()) return mglGate(); toggleGyro(); };
 window.addEventListener('resize', onResize);
 
 /* ================= boot ================= */
 applyTheme();
 applyLang();
+</script>
+<!-- ===== MGL Pro (standard module, paste before </body>) ===== -->
+<style>
+#mglProOverlay{position:fixed;inset:0;background:rgba(20,22,26,.55);display:none;align-items:center;justify-content:center;z-index:9999;padding:18px}
+#mglProOverlay.open{display:flex}
+#mglProCard{background:var(--panel,#fff);color:var(--ink,#1c1e22);border:1px solid var(--line,#d8dbe0);border-radius:16px;max-width:420px;width:100%;padding:26px 24px;box-shadow:0 24px 60px rgba(0,0,0,.25);font-family:inherit;position:relative}
+#mglProCard h2{margin:0 0 6px;font-size:22px}
+#mglProCard .mgl-sub{margin:0 0 14px;opacity:.75;font-size:14px;line-height:1.5}
+#mglProCard ul{margin:0 0 16px;padding-left:18px;font-size:14px;line-height:1.65}
+#mglProCard .mgl-prices{display:flex;gap:8px;margin:0 0 14px}
+#mglProCard .mgl-price{flex:1;border:1px solid var(--line,#d8dbe0);border-radius:10px;padding:10px 6px;text-align:center;font-size:13px}
+#mglProCard .mgl-price b{display:block;font-size:16px}
+#mglProCard .mgl-buy{display:block;width:100%;padding:12px;border:0;border-radius:10px;background:var(--ink,#1c1e22);color:var(--panel,#fff);font-size:15px;cursor:pointer;text-align:center;text-decoration:none;box-sizing:border-box}
+#mglProCard .mgl-keyrow{display:flex;gap:8px;margin-top:14px}
+#mglProCard input{flex:1;padding:10px;border:1px solid var(--line,#d8dbe0);border-radius:10px;font-size:14px;background:transparent;color:inherit;min-width:0}
+#mglProCard .mgl-unlock{padding:10px 16px;border:1px solid var(--line,#d8dbe0);border-radius:10px;background:transparent;color:inherit;cursor:pointer;font-size:14px}
+#mglProCard .mgl-msg{min-height:18px;font-size:13px;margin-top:8px;opacity:.8}
+#mglProCard .mgl-close{position:absolute;top:10px;right:14px;border:0;background:none;font-size:20px;cursor:pointer;color:inherit;opacity:.6}
+</style>
+<div id="mglProOverlay" role="dialog" aria-modal="true">
+  <div id="mglProCard">
+    <button class="mgl-close" id="mglProClose" aria-label="Close">×</button>
+    <h2>MGL Pro</h2>
+    <p class="mgl-sub" id="mglProSub"></p>
+    <ul id="mglProFeatures"></ul>
+    <div class="mgl-prices">
+      <div class="mgl-price"><b>US$9.99</b><span data-mgl="perMonth"></span></div>
+      <div class="mgl-price"><b>US$88</b><span data-mgl="perYear"></span></div>
+      <div class="mgl-price"><b>US$166</b><span data-mgl="lifetime"></span></div>
+    </div>
+    <a class="mgl-buy" id="mglProBuy" href="https://openx-mo.vercel.app/pricing.html" target="_blank" rel="noopener"></a>
+    <div class="mgl-keyrow">
+      <input id="mglProKey" type="text" autocomplete="off" spellcheck="false">
+      <button class="mgl-unlock" id="mglProUnlock"></button>
+    </div>
+    <div class="mgl-msg" id="mglProMsg"></div>
+  </div>
+</div>
+<script>
+window.MGLPro = (function () {
+  var VALIDATE = 'https://openx-mo.vercel.app/api/pro/validate';
+  var KEY = 'mgl-pro-key', TS = 'mgl-pro-validated-at';
+  var pro = false, listeners = [], features = { en: [], zh: [] };
+  var T = {
+    en: { sub: 'One key unlocks Pro in every Mountain Grey Lab tool. Enter the same key in each tool to unlock it there.',
+      perMonth: '/ month', perYear: '/ year', lifetime: 'lifetime', buy: 'Get MGL Pro',
+      keyPh: 'Paste your Pro key', unlock: 'Unlock', checking: 'Checking…',
+      ok: 'Unlocked. Thank you!', bad: 'That key did not validate. Check it and try again.',
+      offline: 'Could not reach the validation server. Try again when online.' },
+    zh: { sub: '一條 key 解鎖所有 Mountain Grey Lab 工具嘅 Pro。喺每個工具輸入同一條 key 即可解鎖。',
+      perMonth: '/ 月', perYear: '/ 年', lifetime: '終身', buy: '購買 MGL Pro',
+      keyPh: '貼上你嘅 Pro key', unlock: '解鎖', checking: '驗證中…',
+      ok: '已解鎖，多謝支持！', bad: '呢條 key 驗證唔到，檢查後再試。',
+      offline: '連唔到驗證伺服器，上線後再試。' }
+  };
+  function lang() {
+    try { var l = localStorage.getItem('openx-lang'); if (l === 'zh' || l === 'en') return l; } catch (e) {}
+    return (document.documentElement.lang || '').toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en';
+  }
+  function storedKey() {
+    try { return localStorage.getItem(KEY) || localStorage.getItem('openx-pro') || ''; } catch (e) { return ''; }
+  }
+  function setPro(v) {
+    if (pro !== v) { pro = v; listeners.forEach(function (f) { try { f(pro); } catch (e) {} }); }
+  }
+  function validate(key) {
+    return fetch(VALIDATE, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key: key }) })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { return !!(d && d.valid); });
+  }
+  function saveKey(k) {
+    try { localStorage.setItem(KEY, k); localStorage.setItem(TS, String(Date.now())); } catch (e) {}
+  }
+  function init() {
+    var k = storedKey(); if (!k) return;
+    var ts = 0; try { ts = +localStorage.getItem(TS) || 0; } catch (e) {}
+    if (Date.now() - ts < 24 * 3600 * 1000) { setPro(true); return; }
+    validate(k).then(function (ok) {
+      if (ok) { saveKey(k); setPro(true); }
+      else { try { localStorage.removeItem(KEY); localStorage.removeItem(TS); } catch (e) {} setPro(false); }
+    }).catch(function () { setPro(true); }); // offline grace for an existing key
+  }
+  function render() {
+    var t = T[lang()];
+    document.getElementById('mglProSub').textContent = t.sub;
+    document.querySelectorAll('[data-mgl]').forEach(function (el) { el.textContent = t[el.getAttribute('data-mgl')]; });
+    document.getElementById('mglProBuy').textContent = t.buy;
+    document.getElementById('mglProKey').placeholder = t.keyPh;
+    document.getElementById('mglProUnlock').textContent = t.unlock;
+    var ul = document.getElementById('mglProFeatures'); ul.innerHTML = '';
+    (features[lang()] || []).forEach(function (f) {
+      var li = document.createElement('li'); li.textContent = f; ul.appendChild(li);
+    });
+  }
+  function open() { render(); document.getElementById('mglProOverlay').classList.add('open'); }
+  function close() { document.getElementById('mglProOverlay').classList.remove('open'); }
+  document.getElementById('mglProClose').addEventListener('click', close);
+  document.getElementById('mglProOverlay').addEventListener('click', function (e) { if (e.target === this) close(); });
+  document.getElementById('mglProUnlock').addEventListener('click', function () {
+    var t = T[lang()], msg = document.getElementById('mglProMsg');
+    var k = document.getElementById('mglProKey').value.trim();
+    if (!k) return;
+    msg.textContent = t.checking;
+    validate(k).then(function (ok) {
+      if (ok) { saveKey(k); setPro(true); msg.textContent = t.ok; setTimeout(close, 700); }
+      else msg.textContent = t.bad;
+    }).catch(function () { msg.textContent = t.offline; });
+  });
+  return {
+    init: init,
+    isPro: function () { return pro; },
+    onChange: function (f) { listeners.push(f); },
+    setFeatures: function (en, zh) { features = { en: en || [], zh: zh || en || [] }; },
+    open: open,
+    needPro: function (fn) { if (pro) { if (fn) fn(); return true; } open(); return false; }
+  };
+})();
+</script>
+<script>
+MGLPro.setFeatures(['Custom container editor', 'Gyro tilt', 'Shake to fluidise the sand', 'Quick colour and shape switch while running', 'Completion chime', 'Custom duration over 60 minutes'],['自定容器編輯器', '陀螺儀傾斜', '搖一搖令沙流動', '運行中快速切換顏色同形狀', '完成提示音', '自定超過 60 分鐘']);
+MGLPro.init();
+MGLPro.onChange(function(){try{buildSetup();}catch(e){}});
 </script>
 </body>
 </html>
